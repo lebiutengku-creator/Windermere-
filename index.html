@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WILDERMERE — First Light</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d0b;color:#eee;font-family:system-ui,Arial}
+  #game{position:fixed;inset:0} canvas{display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .brand{font-size:12px;letter-spacing:3px;color:#d6d0b8;text-shadow:0 2px 8px #000}
+  .status{font-size:11px;color:#c3c8bd;background:#101914bb;border:1px solid #66736566;padding:7px 10px;border-radius:8px}
+  #hint{position:absolute;top:48px;left:12px;color:#d5d2c4;font-size:11px;text-shadow:0 2px 5px #000;max-width:70%}
+  #message{position:absolute;top:17%;width:100%;text-align:center;color:#e7dfc7;font-size:13px;letter-spacing:1px;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s}
+  #cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #e4dfce99;border-radius:50%;transform:translate(-50%,-50%)}
+  .controls{position:absolute;bottom:16px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  #stick{width:116px;height:116px;border:1px solid #d6d2bf55;background:#0d1712aa;border-radius:50%;position:relative;pointer-events:auto;touch-action:none}
+  #nub{position:absolute;width:46px;height:46px;left:34px;top:34px;border-radius:50%;background:#b5b9a277;border:1px solid #e0dfc288}
+  .actions{display:flex;gap:9px;align-items:flex-end;pointer-events:auto}
+  .btn{border:1px solid #c9c2a966;background:#121b16dd;color:#f0ead8;border-radius:50%;width:66px;height:66px;font-weight:700;font-size:11px;touch-action:manipulation;box-shadow:0 3px 14px #0008}
+  .btn:active{background:#685b39}
+  #cast{width:78px;height:78px;background:#493d25dd;border-color:#d9bb7188}
+  #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#07100bb8,#080d0bea);z-index:5;padding:24px}
+  .panel{max-width:420px;width:100%;background:#111914ed;border:1px solid #8b896d66;border-radius:16px;padding:24px;box-shadow:0 20px 70px #000a}
+  h1{font-size:25px;letter-spacing:5px;margin:0 0 4px;color:#e7dfc8}
+  .sub{font-size:10px;letter-spacing:3px;color:#a9a58d;margin-bottom:18px}
+  p{font-size:13px;line-height:1.55;color:#c8c9bd}
+  .startbtn{width:100%;padding:14px;border:1px solid #b8a56c;background:#665536;color:white;border-radius:9px;font-weight:700;letter-spacing:2px;margin-top:10px}
+  .small{font-size:10px;color:#969c8d;margin-top:12px}
+  @media(min-width:800px){.controls{bottom:24px;left:25px;right:25px}#stick{width:130px;height:130px}#nub{left:41px;top:41px}.btn{width:72px;height:72px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+  <div class="top"><div class="brand">WILDERMERE <span style="color:#8f9a80">/ FIRST LIGHT</span></div><div class="status" id="mana">AETHER 100%</div></div>
+  <div id="hint">The old forest is quiet. Something stirs beyond the stones.</div>
+  <div id="message"></div><div id="cross"></div>
+  <div class="controls">
+    <div id="stick"><div id="nub"></div></div>
+    <div class="actions">
+      <button class="btn" id="jump">JUMP</button>
+      <button class="btn" id="cast">CAST<br>SPARK</button>
+    </div>
+  </div>
+</div>
+<div id="start"><div class="panel">
+  <h1>WILDERMERE</h1><div class="sub">A DARK FANTASY EXPLORATION PROTOTYPE</div>
+  <p>You awaken in an ancient woodland. Explore the clearing, find the wandering stone-creatures, and test the strange aether gathering in your hands.</p>
+  <p><b>Controls:</b> left pad to move · drag the right side of the screen to look · JUMP to hop · CAST SPARK to send a harmless burst of magic.</p>
+  <button class="startbtn" id="begin">ENTER THE WILDER</button>
+  <div class="small">Prototype 0.1 · Best played in landscape · Requires an internet connection to load the 3D engine.</div>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const host=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8797a0);
+scene.fog=new THREE.FogExp2(0x8797a0,0.012);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,0.1,260);
+camera.position.set(0,1.7,7);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=false;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc6d8e0,0x343326,2.0));
+const sun=new THREE.DirectionalLight(0xffe4bd,2.0);sun.position.set(-35,55,25);scene.add(sun);
+
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const groundMat=mat(0x514c3d), bark=mat(0x40372d), leaf=mat(0x283d32), leaf2=mat(0x354a39), stone=mat(0x65685f), moss=mat(0x586247);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
+const world=new THREE.Group();scene.add(world);
+function tree(x,z,s=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.42,4.5,7),bark);trunk.position.y=2.2;g.add(trunk);
+ for(let i=0;i<4;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.8-i*.25,3.2,7),i%2?leaf:leaf2);crown.position.set(0,4.0+i*1.15,0);g.add(crown)}
+ world.add(g);
+}
+for(let i=0;i<100;i++){let a=Math.random()*Math.PI*2,r=14+Math.random()*92;tree(Math.cos(a)*r,Math.sin(a)*r,.65+Math.random()*.9)}
+for(let i=0;i<48;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*100;if(Math.hypot(x,z)>5){let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.9,0),i%3?stone:moss);rock.position.set(x,.1,z);rock.rotation.set(Math.random(),Math.random(),Math.random());world.add(rock)}}
+const pathMat=mat(0x6a604b);
+for(let i=0;i<8;i++){let m=new THREE.Mesh(new THREE.CylinderGeometry(1.7,2.1,.06,7),pathMat);m.position.set((i-3.5)*1.8,-.025,-4-i*3);m.scale.z=1.3;world.add(m)}
+// First-person forearms and hands, attached to camera
+const arms=new THREE.Group();camera.add(arms);scene.add(camera);
+function makeHand(side){
+ const g=new THREE.Group();g.position.set(side*.48,-.48,-.82);g.rotation.z=side*.15;
+ const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,.62,8),mat(0x302d2b));sleeve.rotation.x=-.22;sleeve.position.y=-.22;g.add(sleeve);
+ const cuff=new THREE.Mesh(new THREE.TorusGeometry(.145,.035,6,10),mat(0x766448));cuff.position.y=.05;cuff.rotation.x=Math.PI/2;g.add(cuff);
+ const skin=mat(0x98735e);
+ const palm=new THREE.Mesh(new THREE.BoxGeometry(.25,.31,.12),skin);palm.position.set(0,.17,0);g.add(palm);
+ for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.19,3,5),skin);f.position.set((i-1.5)*.062,.39,-.005);f.rotation.z=(i-1.5)*-.08;g.add(f)}
+ const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.04,.14,3,5),skin);thumb.position.set(side*.17,.17,.01);thumb.rotation.z=side*-.8;g.add(thumb);
+ const glow=new THREE.PointLight(0x69b8ff,0,1.7);glow.position.set(0,.35,-.15);g.add(glow);g.userData.glow=glow;
+ arms.add(g);return g;
+}
+const leftHand=makeHand(-1),rightHand=makeHand(1);
+const creatures=[];
+function makeCreature(x,z){
+ const g=new THREE.Group();g.position.set(x,.05,z);
+ const body=new THREE.Mesh(new THREE.IcosahedronGeometry(.58,1),mat(0x59685c));body.scale.set(1.1,.8,1.25);body.position.y=.65;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),mat(0x718071));head.position.set(0,1.05,-.35);g.add(head);
+ for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshBasicMaterial({color:0xc6d7a1}));eye.position.set(s*.13,1.1,-.63);g.add(eye);
+ let leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.5,6),bark);leg.position.set(s*.28,.25,.15);g.add(leg)}
+ scene.add(g);creatures.push({g,hp:3,phase:Math.random()*6});
+}
+makeCreature(2,-15);makeCreature(-5,-24);makeCreature(8,-34);
+const magicMat=new THREE.MeshBasicMaterial({color:0x83d9ff});
+const bolts=[];
+let yaw=0,pitch=0,moveX=0,moveY=0,velY=0,onGround=true,started=false,mana=100,lastCast=0;
+function showMessage(t){const el=document.getElementById('message');el.textContent=t;el.style.opacity=1;clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.style.opacity=0,1800)}
+function cast(){
+ const now=performance.now();if(now-lastCast<450)return;lastCast=now;
+ if(mana<12){showMessage('Your aether is recovering');return}
+ mana-=12;document.getElementById('mana').textContent='AETHER '+Math.round(mana)+'%';
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),magicMat);
+ const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+ orb.position.copy(camera.position).add(dir.clone().multiplyScalar(1.15)).add(new THREE.Vector3(0,-.15,0));
+ scene.add(orb);bolts.push({mesh:orb,dir:dir.clone(),life:0});
+ leftHand.userData.glow.intensity=2.5;rightHand.userData.glow.intensity=2.5;
+ showMessage('AETHER SPARK');
+}
+document.getElementById('cast').addEventListener('click',cast);
+document.getElementById('jump').addEventListener('click',()=>{if(onGround){velY=5.5;onGround=false}});
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+let stickId=null;
+function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=39;if(len>max){dx=dx/len*max;dy=dy/len*max}moveX=dx/max;moveY=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e)});
+function resetStick(){stickId=null;moveX=moveY=0;nub.style.transform=''}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+let lookId=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.35)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(lookId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch-=dy*.003;pitch=Math.max(-1.15,Math.min(1.15,pitch))});
+renderer.domElement.addEventListener('pointerup',()=>lookId=null);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&onGround){velY=5.5;onGround=false}if(e.key.toLowerCase()==='f')cast()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('begin').onclick=()=>{started=true;document.getElementById('start').style.display='none';showMessage('Find your way through Wildermere')};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))});
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(started){
+  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  let mx=moveX+(keys.d?1:0)-(keys.a?1:0),my=-moveY+(keys.w?1:0)-(keys.s?1:0);
+  const move=right.multiplyScalar(mx).add(forward.multiplyScalar(my));if(move.length()>1)move.normalize();
+  camera.position.addScaledVector(move,dt*5.2);
+  velY-=dt*13;camera.position.y+=velY*dt;if(camera.position.y<1.7){camera.position.y=1.7;velY=0;onGround=true}
+  const bob=Math.sin(t*9)*Math.min(1,move.length())*.018;
+  leftHand.position.y=-.48+bob;rightHand.position.y=-.48-bob;
+  leftHand.rotation.x=Math.sin(t*5)*.025;rightHand.rotation.x=-Math.sin(t*5)*.025;
+  mana=Math.min(100,mana+dt*3.5);document.getElementById('mana').textContent='AETHER '+Math.round(mana)+'%';
+  for(const c of creatures){c.g.lookAt(camera.position.x,c.g.position.y,camera.position.z);c.g.position.y=.05+Math.sin(t*2+c.phase)*.06}
+  for(let i=bolts.length-1;i>=0;i--){let b=bolts[i];b.mesh.position.addScaledVector(b.dir,dt*19);b.life+=dt;
+   for(const c of creatures){if(c.hp>0&&b.mesh.position.distanceTo(c.g.position.clone().add(new THREE.Vector3(0,.7,0)))<1.15){c.hp--;b.life=9;c.g.scale.multiplyScalar(.88);if(c.hp<=0){c.g.visible=false;showMessage('The forest guardian fades');}else showMessage('Aether spark connected');break}}
+   if(b.life>2.5){scene.remove(b.mesh);bolts.splice(i,1)}
+  }
+  leftHand.userData.glow.intensity=Math.max(0,leftHand.userData.glow.intensity-dt*5);rightHand.userData.glow.intensity=Math.max(0,rightHand.userData.glow.intensity-dt*5);
+ }
+ renderer.render(scene,camera);
+}
+animate();
+</script>
+</body></html>
