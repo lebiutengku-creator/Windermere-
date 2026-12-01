@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101a17">
+<title>WILDERMERE — The Aetherwood</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101714;color:#eee;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-size:11px;letter-spacing:3px;color:#e5dfca;text-shadow:0 2px 8px #000}.subbrand{font-size:9px;letter-spacing:2px;color:#b9b9a4;margin-top:4px}
+.meter{font-size:10px;letter-spacing:1px;color:#d8e0d2;background:#101a16a8;border:1px solid #d9dfc044;padding:8px 11px;border-radius:20px;backdrop-filter:blur(8px)}
+#hint{position:absolute;top:58px;left:16px;max-width:75%;font-size:11px;color:#e0ddcc;text-shadow:0 2px 8px #000}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #f1e9d7a8;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 7px #fff6}
+#message{position:absolute;top:17%;width:100%;text-align:center;font-size:12px;letter-spacing:2px;color:#e9e1c9;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .25s}
+.controls{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-end}
+#stick{width:118px;height:118px;border:1px solid #d8d7c65c;background:radial-gradient(circle,#27362d99,#101b16a8);border-radius:50%;position:relative;pointer-events:auto;touch-action:none;backdrop-filter:blur(4px)}
+#nub{position:absolute;width:46px;height:46px;left:35px;top:35px;border-radius:50%;background:linear-gradient(145deg,#c9c8a899,#6e806c99);border:1px solid #f0ead088;box-shadow:0 3px 12px #0008}
+.actions{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+.btn{width:62px;height:62px;border-radius:50%;border:1px solid #e4dfc077;background:linear-gradient(145deg,#26382ddd,#101913ee);color:#f2eddd;font-size:10px;font-weight:700;letter-spacing:.6px;box-shadow:0 4px 16px #0008;touch-action:manipulation}
+#cast{width:76px;height:76px;border-color:#9bd9e9aa;background:radial-gradient(circle at 35% 25%,#5795a4,#1b3941 72%);box-shadow:0 0 18px #70cbe344}
+.btn:active{filter:brightness(1.35);transform:scale(.96)}
+#rotate{display:none;position:fixed;inset:0;z-index:9;background:#0c1411;color:#eee;align-items:center;justify-content:center;text-align:center;padding:30px}
+#rotate .card{max-width:300px;font-size:14px;line-height:1.6}#rotate .ico{font-size:42px;margin-bottom:12px}
+#start{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(90deg,#09120fd9,#0b1511a8),url('') center/cover}
+.panel{width:min(440px,100%);padding:25px;border:1px solid #c8c09a55;border-radius:18px;background:linear-gradient(145deg,#17231ddd,#0d1512ee);box-shadow:0 20px 70px #000b;backdrop-filter:blur(12px)}
+h1{font-size:25px;letter-spacing:5px;margin:0;color:#eee6d1}.kicker{font-size:9px;letter-spacing:3px;color:#b5b798;margin:5px 0 18px}
+p{font-size:12px;line-height:1.65;color:#d0d2c5}.startbtn{width:100%;padding:14px;border:1px solid #c4b47b;border-radius:9px;background:linear-gradient(110deg,#66583a,#344a3c);color:#fff;font-weight:750;letter-spacing:2px;margin-top:10px}
+.note{font-size:10px;color:#a7ad9e;margin-top:12px;line-height:1.5}
+@media(orientation:portrait){#rotate{display:flex}}
+@media(min-width:800px){#stick{width:130px;height:130px}#nub{left:41px;top:41px}.btn{width:70px;height:70px}#cast{width:82px;height:82px}}
+
+#quickbar{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}
+.slot{width:39px;height:42px;border:1px solid #d8d0ad66;border-radius:8px;background:linear-gradient(145deg,#27332bd9,#101714eF);color:#e8e0ca;font-size:10px;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 3px 9px #0007}
+.slot small{position:absolute;bottom:2px;right:4px;font-size:8px;color:#c4c5ae}
+.slot.selected{border-color:#9dd9e5;box-shadow:0 0 12px #7bcfe655,inset 0 0 10px #7bcfe622}
+#bagButton{position:absolute;right:17px;top:75px;pointer-events:auto;width:38px;height:34px;border:1px solid #d9d0a766;border-radius:9px;background:#111b17cc;color:#eee;font-size:20px;line-height:15px}
+#inventory{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,88vw);padding:16px;border:1px solid #c9bc8b88;border-radius:14px;background:#101a16f2;box-shadow:0 18px 60px #000c;pointer-events:auto;backdrop-filter:blur(14px);transition:opacity .2s,transform .2s}
+#inventory.hidden{display:none}.invHead{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:2px;color:#e5dfca}.invHead button{border:1px solid #8c987c88;background:#253329;color:#eee;border-radius:6px;padding:7px 10px;font-size:10px}
+.invGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:15px}.invGrid .slot{width:100%;height:43px}.invFoot{font-size:9px;color:#aeb6a4;margin-top:12px}
+#quality{position:absolute;right:16px;bottom:93px;color:#d2d5c2aa;font-size:8px;letter-spacing:1px}
+@media(max-width:700px){.slot{width:32px;height:36px}.actions{gap:7px}#quickbar{bottom:max(17px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}#stick{width:105px;height:105px}#nub{left:29px;top:29px}}
+
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div><div class="brand">WILDERMERE</div><div class="subbrand">THE AETHERWOOD · PROTOTYPE 0.3</div></div><div class="meter" id="mana">AETHER 100%</div></div>
+ <div id="hint">A quiet wind moves through the old forest. Explore the old forest. Aether Spark can damage trees, stone and creatures.</div><div id="message"></div><div id="cross"></div><div id="quickbar"></div><button id="bagButton" aria-label="Open inventory">···</button><div id="inventory" class="hidden"><div class="invHead"><b>FIELD SATCHEL</b><button id="closeBag">CLOSE</button></div><div class="invGrid" id="invGrid"></div><div class="invFoot">Seven quick slots · Thirty additional storage slots</div></div><div id="quality">QUALITY · AUTO</div>
+ <div class="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button class="btn" id="jump">JUMP</button><button class="btn" id="cast">✧<br>AETHER</button></div></div>
+</div>
+<div id="rotate"><div class="card"><div class="ico">↻</div><b>Rotate your tablet</b><br>Wildermere is designed to be played horizontally in landscape mode.</div></div>
+<div id="start"><div class="panel"><h1>WILDERMERE</h1><div class="kicker">THE AETHERWOOD · A DARK FANTASY JOURNEY</div>
+<p>The forest remembers things that the kingdoms have forgotten. Walk beneath its ancient boughs, discover the aether in your hands, and approach the strange guardians wandering between the stones.</p>
+<p><b>Move:</b> left joystick &nbsp; <b>Look:</b> drag the right side &nbsp; <b>Cast:</b> Aether Spark</p>
+<button class="startbtn" id="begin">ENTER THE AETHERWOOD</button><div class="note">Landscape recommended · Sound effects begin after entering · Mobile-friendly adaptive rendering. HDR-style tone mapping and shadow lighting are approximated in WebGL; internet is required to load Three.js.</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const host=document.querySelector('#game');
+const scene=new THREE.Scene();
+const sky=new THREE.Color(0x9eafb0);scene.background=sky;scene.fog=new THREE.FogExp2(0x9eafb0,.0085);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,420);camera.position.set(0,1.68,8);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce9ee,0x414337,1.45));
+const sunLight=new THREE.DirectionalLight(0xffe5bd,2.0);sunLight.position.set(-45,65,25);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-42;sunLight.shadow.camera.right=42;sunLight.shadow.camera.top=42;sunLight.shadow.camera.bottom=-42;sunLight.shadow.bias=-0.00025;scene.add(sunLight);
+const sun=new THREE.Mesh(new THREE.SphereGeometry(5.5,24,16),new THREE.MeshBasicMaterial({color:0xffedc9}));sun.position.set(-75,85,-155);scene.add(sun);
+const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(8.5,24,16),new THREE.MeshBasicMaterial({color:0xffe9c4,transparent:true,opacity:.10,depthWrite:false}));sunHalo.position.copy(sun.position);scene.add(sunHalo);
+const mat=(c,r=1,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const bark=mat(0x514538),barkLight=mat(0x70604b),leafMats=[mat(0x304b3a),mat(0x3d5942),mat(0x50664a),mat(0x263f35)],grassMat=new THREE.MeshStandardMaterial({color:0x718052,roughness:1,side:THREE.DoubleSide}),rockMat=mat(0x696c62),mossMat=mat(0x58664a);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0x5c5946));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+
+// Procedural layered woodland: irregular trunks, roots, branches and rounded foliage clusters.
+const world=new THREE.Group();scene.add(world);const destructibles=[];const debris=[];const impactMarks=[];
+function taperedBetween(parent,a,b,r1,r2,material,radial=7){const d=new THREE.Vector3().subVectors(b,a);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),radial),material);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(mesh);return mesh}
+function makeTree(x,z,s=1,seed=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
+ const h=5.5+((seed*17)%19)/10, lean=Math.sin(seed*12.3)*.42;
+ const a=new THREE.Vector3(0,0,0),b=new THREE.Vector3(lean,h,0);
+ taperedBetween(g,a,b,.48,.12,bark,9);
+ // visible ridges and roots make the trunk less cylindrical
+ for(let k=0;k<4;k++){let ang=k*Math.PI/2+.4;let rootEnd=new THREE.Vector3(Math.cos(ang)*1.05,.04,Math.sin(ang)*1.05);taperedBetween(g,new THREE.Vector3(0,.45,0),rootEnd,.19,.035,barkLight,6)}
+ for(let k=0;k<6;k++){let ang=k*2.4+seed;let y=h*(.48+(k%3)*.12);let start=new THREE.Vector3(lean*y/h,y,0);let end=start.clone().add(new THREE.Vector3(Math.cos(ang)*(1.2+(k%2)*.5),.9+((k%3)*.25),Math.sin(ang)*(1.2+(k%2)*.5)));taperedBetween(g,start,end,.12,.035,bark,6);
+  const twig=end.clone().add(new THREE.Vector3(Math.cos(ang)*.55,.55,Math.sin(ang)*.55));taperedBetween(g,end,twig,.045,.012,barkLight,5);
+ }
+ // dense overlapping organic leaf clusters
+ for(let k=0;k<23;k++){let ang=k*2.399+seed*.7;let y=h*.58+(Math.sin(k*8+seed)*1.45);let rad=1.2+((k*7)%5)*.27;let p=new THREE.Vector3(lean*y/h+Math.cos(ang)*rad,y,Math.sin(ang)*rad*.8);let size=.72+((k*13)%7)*.085;
+  let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(size,1),leafMats[(k+seed)%leafMats.length]);crown.position.copy(p);crown.scale.set(1.15,.88,1);crown.rotation.set(k*.7,k*1.1,k*.3);g.add(crown);
+ }
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);destructibles.push({type:'tree',group:g,hp:2,alive:true,position:new THREE.Vector3(x,0,z),scale:s});
+}
+for(let i=0;i<112;i++){let a=Math.random()*Math.PI*2,r=18+Math.random()*125;makeTree(Math.cos(a)*r,Math.sin(a)*r,.72+Math.random()*.65,i+1)}
+// distant hazy mountain ridges
+for(let ring=0;ring<2;ring++){for(let i=0;i<22;i++){let x=(i-11)*15+(Math.random()-.5)*8,z=-125-ring*38;let h=20+Math.random()*32;let m=new THREE.Mesh(new THREE.ConeGeometry(10+Math.random()*7,h,7),mat(ring?0x687b78:0x718580));m.position.set(x,h/2-2,z);world.add(m)}}
+
+// Textured-looking meadow: many tapered grass blades with a gentle vertex-shader breeze.
+const bladeGeo=new THREE.BufferGeometry();const verts=new Float32Array([-.035,0,0,.035,0,0,0,.42,0]);bladeGeo.setAttribute('position',new THREE.BufferAttribute(verts,3));bladeGeo.setIndex([0,1,2]);bladeGeo.computeVertexNormals();
+const grassMaterial=grassMat.clone();grassMaterial.onBeforeCompile=(shader)=>{shader.uniforms.uWindTime={value:0};grassMaterial.userData.shader=shader;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uWindTime;').replace('#include <begin_vertex>','#include <begin_vertex>\nfloat sway=sin(uWindTime*1.25+instanceMatrix[3][0]*0.17+instanceMatrix[3][2]*0.13)*0.12;\ntransformed.x += sway * position.y * position.y; transformed.z += cos(uWindTime+instanceMatrix[3][0]*0.12)*0.055*position.y;');};
+const grass=new THREE.InstancedMesh(bladeGeo,grassMaterial,10500);const dummy=new THREE.Object3D();
+for(let i=0;i<10500;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*145;if(Math.abs(x)<5&&z<5&&z>-35)x+=Math.sign(x||1)*8;dummy.position.set(x,0,z);dummy.rotation.y=Math.random()*Math.PI;let s=.65+Math.random()*1.25;dummy.scale.set(s,s*(.7+Math.random()*.8),s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix)}world.add(grass);
+
+// stones, mossy path and fallen logs
+for(let i=0;i<110;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*100;if(Math.hypot(x,z)<7)continue;let r=.22+Math.random()*1.0;let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(r,1),Math.random()>.55?rockMat:mossMat);rock.position.set(x,r*.48,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.scale.y=.55+Math.random()*.6;world.add(rock);destructibles.push({type:'rock',group:rock,hp:2,alive:true,position:rock.position.clone(),scale:1})}
+for(let i=0;i<14;i++){let z=-5-i*4.2;let p=new THREE.Mesh(new THREE.DodecahedronGeometry(1.35,1),mat(0x766b55));p.position.set(Math.sin(i*2)*1.9,.02,z);p.scale.set(1.3,.08,1.8);world.add(p)}
+for(let i=0;i<5;i++){let log=new THREE.Mesh(new THREE.CylinderGeometry(.23,.29,4.5,9),bark);log.position.set((i%2?1:-1)*(7+i*.8),.32,-13-i*11);log.rotation.z=Math.PI/2;log.rotation.y=.3;world.add(log)}
+
+// Drifting cloud banks, soft clusters moving slowly across the sky
+const clouds=[];
+for(let i=0;i<13;i++){let g=new THREE.Group();let x=(Math.random()-.5)*210,z=-55-Math.random()*150,y=36+Math.random()*30;
+ for(let j=0;j<7;j++){let puff=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),new THREE.MeshStandardMaterial({color:0xe0e5df,roughness:1,transparent:true,opacity:.74,depthWrite:false}));puff.scale.set(4+Math.random()*5,1.3+Math.random()*1.5,2.2+Math.random()*3);puff.position.set((j-3)*3,(Math.random()-.5)*1.5,Math.random()*2);g.add(puff)}
+ g.position.set(x,y,z);scene.add(g);clouds.push(g)}
+
+// Detailed first-person hands: palm, separate finger segments, knuckles, nails, creases and leather bracers.
+const arms=new THREE.Group();camera.add(arms);scene.add(camera);
+const skin=mat(0xb8876b,.82),skinLight=mat(0xc99779,.8),nailMat=mat(0xd6b9a6,.48),creaseMat=mat(0x704d42),leather=mat(0x302a26,.9),leatherEdge=mat(0x92744e,.7),metal=mat(0x9a8966,.35,.65);
+function capsuleBetween(parent,a,b,r,material){const d=new THREE.Vector3().subVectors(b,a);let m=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.01,d.length()-r*2),4,8),material);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(m);return m}
+function createHand(side){
+ const g=new THREE.Group();g.position.set(side*.47,-.48,-.86);g.rotation.set(-.12,side*.10,side*-.16);
+ // forearm sleeve and cuff
+ const fore=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,.58,12),leather);fore.position.set(0,-.28,.03);fore.rotation.x=-.18;g.add(fore);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.155,.17,.17,12),leatherEdge);cuff.position.set(0,.015,0);g.add(cuff);
+ for(let i=0;i<3;i++){let riv=new THREE.Mesh(new THREE.SphereGeometry(.025,7,6),metal);riv.position.set(Math.cos(i*2.1)*.16,.02,Math.sin(i*2.1)*.16);g.add(riv)}
+ // palm tapered shape
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),skin);palm.scale.set(.19,.245,.105);palm.position.set(0,.22,0);g.add(palm);
+ // knuckle ridge and five articulated fingers including thumb
+ const lengths=[.19,.245,.26,.235];const spread=[-.13,-.045,.045,.13];
+ for(let f=0;f<4;f++){
+  let x=spread[f],len=lengths[f],base=new THREE.Vector3(x,.38,0),mid=new THREE.Vector3(x*1.13,.38+len*.53,-.004),tip=new THREE.Vector3(x*1.23,.38+len,-.012);
+  capsuleBetween(g,base,mid,.043,skin);capsuleBetween(g,mid,tip,.035,skinLight);
+  let joint=new THREE.Mesh(new THREE.SphereGeometry(.043,9,7),skin);joint.position.copy(mid);joint.scale.set(1,.88,.85);g.add(joint);
+  // nail sits on the forward-facing side of fingertip
+  let nail=new THREE.Mesh(new THREE.SphereGeometry(.026,10,7),nailMat);nail.scale.set(.72,1.15,.22);nail.position.set(tip.x,tip.y-.018,-.041);g.add(nail);
+  let crease=new THREE.Mesh(new THREE.TorusGeometry(.034,.004,4,10),creaseMat);crease.position.set(mid.x,mid.y,-.037);crease.scale.set(1,.45,1);g.add(crease);
+ }
+ // thumb angled outward
+ let t0=new THREE.Vector3(side*.14,.20,0),t1=new THREE.Vector3(side*.27,.30,-.015),t2=new THREE.Vector3(side*.31,.42,-.03);
+ capsuleBetween(g,t0,t1,.052,skin);capsuleBetween(g,t1,t2,.041,skinLight);
+ let tn=new THREE.Mesh(new THREE.SphereGeometry(.03,10,7),nailMat);tn.scale.set(.8,1,.2);tn.position.set(t2.x,t2.y,-.06);g.add(tn);
+ // subtle back-of-hand tendons
+ for(let k=0;k<3;k++){let line=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.18,5),skinLight);line.position.set((k-1)*.055,.34,-.083);line.rotation.z=(k-1)*-.12;g.add(line)}
+ let glow=new THREE.PointLight(0x75d9ff,0,2);glow.position.set(0,.34,-.17);g.add(glow);g.userData.glow=glow;
+ g.userData.idleSeed=Math.random()*10;g.userData.basePosition=g.position.clone();g.userData.baseRotation=g.rotation.clone();arms.add(g);return g;
+}
+const leftHand=createHand(-1),rightHand=createHand(1);let idleStyle=Math.floor(Math.random()*6),idleClock=0,nextIdle=4+Math.random()*5,castAnim=0,jumpAnim=0;
+
+// Small stream ribbon, weathered standing stones and broken masonry make distinct landmarks.
+const streamMat=new THREE.MeshStandardMaterial({color:0x567f83,roughness:.22,metalness:.12,transparent:true,opacity:.82});
+const stream=new THREE.Mesh(new THREE.PlaneGeometry(4.8,46),streamMat);stream.rotation.x=-Math.PI/2;stream.position.set(15,-.045,-38);world.add(stream);
+for(let i=0;i<9;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.7+Math.random()*.4,2.4+Math.random()*1.4,.65+Math.random()*.3),rockMat);stone.position.set(-13+(i%3)*1.1,1.1,-24-Math.floor(i/3)*1.5);stone.rotation.z=(Math.random()-.5)*.2;stone.rotation.y=Math.random();stone.castShadow=true;world.add(stone)}
+for(let i=0;i<7;i++){const rubble=new THREE.Mesh(new THREE.DodecahedronGeometry(.6+Math.random()*.7,1),mossMat);rubble.position.set(-17+Math.random()*8,.2,-32+Math.random()*8);rubble.scale.y=.5;world.add(rubble)}
+// Fantasy wanderers with stone-like hide and faint glowing eyes
+const creatures=[];
+function createWanderer(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const hide=mat(0x68756a,.94),dark=mat(0x3c4840),eyeMat=new THREE.MeshBasicMaterial({color:0xc8e6a3});
+ let body=new THREE.Mesh(new THREE.IcosahedronGeometry(.56,2),hide);body.scale.set(1.25,.78,1.35);body.position.y=.66;g.add(body);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.31,14,11),hide);head.position.set(0,1.04,-.43);g.add(head);
+ for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eyeMat);eye.position.set(s*.13,1.08,-.70);g.add(eye);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.34,4,7),dark);leg.position.set(s*.28,.25,.18);g.add(leg)}
+ let moss=new THREE.Mesh(new THREE.IcosahedronGeometry(.17,1),mossMat);moss.position.set(-.32,1.02,.02);g.add(moss);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);creatures.push({g,hp:3,phase:Math.random()*8,alive:true});
+}
+createWanderer(3,-17);createWanderer(-6,-27);createWanderer(9,-39);
+
+// Aether spell VFX: luminous projectile, trail motes, flash ring and impact particles.
+const boltMat=new THREE.MeshBasicMaterial({color:0x9cecff});const trailMat=new THREE.MeshBasicMaterial({color:0x75c9f2,transparent:true,opacity:.75});
+const bolts=[],particles=[];
+function burst(pos,color=0x9cecff,count=18){for(let i=0;i<count;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.045,6,5),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));m.position.copy(pos);scene.add(m);let v=new THREE.Vector3((Math.random()-.5)*3,Math.random()*2.5,(Math.random()-.5)*3);particles.push({m,v,life:.55+Math.random()*.5,max:.9})}}
+let yaw=0,pitch=0,moveX=0,moveY=0,velY=0,onGround=true,started=false,mana=100,lastCast=0,audio=null;
+function sound(type,position=null){
+ try{
+  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+  const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
+  const pan=audio.createStereoPanner?audio.createStereoPanner():null;
+  const variations={cast:[360+Math.random()*110,920+Math.random()*260,.24],step:[75+Math.random()*45,260+Math.random()*80,.12],impact:[48+Math.random()*35,180+Math.random()*90,.32],debris:[95+Math.random()*80,440+Math.random()*120,.25],jump:[180+Math.random()*50,520,.18],wind:[100,500,.5]};
+  const v=variations[type]||variations.impact;
+  osc.type=type==='cast'?'sine':(type==='debris'?'triangle':'sawtooth');
+  osc.frequency.setValueAtTime(v[0],now);osc.frequency.exponentialRampToValueAtTime(Math.max(35,v[1]),now+v[2]*.65);
+  filter.type='lowpass';filter.frequency.setValueAtTime(type==='cast'?1300:650,now);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(type==='cast'?.075:.035,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+v[2]);
+  let node=osc;osc.connect(filter);node=filter;if(pan){filter.connect(pan);node=pan}node.connect(gain);gain.connect(audio.destination);
+  if(pan&&position){const dx=position.x-camera.position.x;pan.pan.value=Math.max(-1,Math.min(1,dx/18))}
+  osc.start(now);osc.stop(now+v[2]+.03);
+ }catch(e){}
+}
+let ambienceTimer=0;
+function message(t){let el=document.querySelector('#message');el.textContent=t;el.style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>el.style.opacity=0,1900)}
+function spawnDebris(position,material,count=8,scale=1){
+ for(let i=0;i<count;i++){
+  const mesh=new THREE.Mesh(new THREE.DodecahedronGeometry((.08+Math.random()*.18)*scale,0),material.clone());
+  mesh.position.copy(position);mesh.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);mesh.castShadow=true;scene.add(mesh);
+  const v=new THREE.Vector3((Math.random()-.5)*5,1.5+Math.random()*4,(Math.random()-.5)*5);
+  debris.push({mesh,velocity:v,life:2.8+Math.random()*1.7,spin:new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5)});
+ }
+}
+function damageWorld(point){
+ let best=null,bestD=5;
+ for(const d of destructibles){if(!d.alive)continue;const center=d.position.clone();center.y+=d.type==='tree'?2.7*d.scale:.2;const dist=center.distanceTo(point);if(dist<bestD){best=d;bestD=dist}}
+ if(best){
+  best.hp--;sound('impact',point);spawnDebris(point,best.type==='tree'?bark:rockMat,best.type==='tree'?11:7,best.type==='tree'?1.1:.8);
+  burst(point,best.type==='tree'?0xc0a17a:0xb9b7a8,10);
+  if(best.hp<=0){
+   best.alive=false;
+   if(best.type==='tree'){
+    // Leave a visible stump and permanent scar; remove crown/trunk as a single damaged tree.
+    const stump=new THREE.Mesh(new THREE.CylinderGeometry(.42*best.scale,.5*best.scale,.55*best.scale,9),bark);
+    stump.position.set(best.position.x,.27*best.scale,best.position.z);stump.rotation.z=(Math.random()-.5)*.22;stump.castShadow=true;world.add(stump);
+    best.group.visible=false;
+    const scar=new THREE.Mesh(new THREE.CircleGeometry(1.15,16),mat(0x302b22));scar.rotation.x=-Math.PI/2;scar.position.set(best.position.x,.006,best.position.z);world.add(scar);
+   }else{best.group.visible=false;const scar=new THREE.Mesh(new THREE.DodecahedronGeometry(.5,0),mossMat);scar.position.set(best.position.x,.12,best.position.z);scar.scale.set(1.5,.22,1.2);world.add(scar)}
+   sound('debris',point);spawnDebris(point,best.type==='tree'?bark:rockMat,18,best.type==='tree'?1.4:1);
+   message(best.type==='tree'?'THE OLD TREE GIVES WAY':'STONE SHATTERS');
+  }else message(best.type==='tree'?'WOOD SPLINTERS':'STONE CRACKS');
+  return true;
+ }
+ // Ground impacts create persistent scorched / disturbed ground marks.
+ if(point.y<1.1){
+  const mark=new THREE.Mesh(new THREE.CircleGeometry(.55+Math.random()*.35,18),new THREE.MeshBasicMaterial({color:0x34352e,transparent:true,opacity:.68,depthWrite:false}));
+  mark.rotation.x=-Math.PI/2;mark.position.set(point.x,.008,point.z);scene.add(mark);impactMarks.push(mark);
+  spawnDebris(point,rockMat,5,.55);sound('impact',point);message('THE EARTH IS SCARRED');return true;
+ }
+ return false;
+}
+function cast(){
+ let now=performance.now();if(now-lastCast<480)return;lastCast=now;castAnim=1;if(mana<14){message('THE AETHER IS REFORMING');return}
+ mana-=14;document.querySelector('#mana').textContent='AETHER '+Math.round(mana)+'%';sound('cast');
+ let dir=new THREE.Vector3();camera.getWorldDirection(dir);let orb=new THREE.Mesh(new THREE.SphereGeometry(.145,18,14),boltMat);orb.position.copy(camera.position).add(dir.clone().multiplyScalar(1.05)).add(new THREE.Vector3(0,-.12,0));scene.add(orb);
+ let halo=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),new THREE.MeshBasicMaterial({color:0x5dbfe9,transparent:true,opacity:.22}));orb.add(halo);bolts.push({mesh:orb,dir,life:0,trail:0});
+ leftHand.userData.glow.intensity=2.2;rightHand.userData.glow.intensity=2.2;burst(orb.position,0x9cecff,7);message('AETHER SPARK');
+}
+document.querySelector('#cast').addEventListener('click',cast);
+document.querySelector('#jump').addEventListener('click',()=>{if(onGround){velY=5.2;onGround=false;sound('jump')}});
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;
+function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx=dx/len*max;dy=dy/len*max}moveX=dx/max;moveY=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});function resetStick(){stickId=null;moveX=moveY=0;nub.style.transform=''}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+let lookId=null,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.34)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(lookId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;yaw-=dx*.0037;pitch=Math.max(-1.05,Math.min(1.05,pitch-dy*.003))});renderer.domElement.addEventListener('pointerup',()=>lookId=null);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&onGround){velY=5.2;onGround=false}if(e.key.toLowerCase()==='f')cast()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelector('#begin').onclick=()=>{started=true;document.querySelector('#start').style.display='none';sound('wind');message('THE AETHERWOOD IS AWAKE')};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))});
+const inventoryItems=['✦','Potion','Rune','Herb','Ore','Key','Map','Shard','Moss','Flint','Relic','Vial','Scroll','Root','Crystal','Charm','Feather','Coin','Seed','Dust','Fang','Cloth','Torch','Gem','Bone','Bark','Stone','Ring','Essence','Empty','Empty','Empty','Empty','Empty','Empty','Empty'];
+let selectedSlot=0;
+function drawInventory(){
+ const quick=document.querySelector('#quickbar'),grid=document.querySelector('#invGrid');quick.innerHTML='';grid.innerHTML='';
+ for(let i=0;i<7;i++){const b=document.createElement('button');b.className='slot'+(selectedSlot===i?' selected':'');b.innerHTML=(inventoryItems[i]||'Empty')+`<small>${i+1}</small>`;b.onclick=()=>{selectedSlot=i;drawInventory();message((inventoryItems[i]||'Empty')+' selected')};quick.appendChild(b)}
+ for(let i=7;i<37;i++){const b=document.createElement('button');b.className='slot';b.textContent=inventoryItems[i]||'Empty';b.onclick=()=>{if(inventoryItems[i]!=='Empty'){const tmp=inventoryItems[selectedSlot];inventoryItems[selectedSlot]=inventoryItems[i];inventoryItems[i]=tmp;drawInventory();message('ITEM MOVED TO QUICK SLOT')}};grid.appendChild(b)}
+}
+drawInventory();
+document.querySelector('#bagButton').onclick=()=>document.querySelector('#inventory').classList.toggle('hidden');
+document.querySelector('#closeBag').onclick=()=>document.querySelector('#inventory').classList.add('hidden');
+const clock=new THREE.Clock();let footTimer=0;
+function animate(){
+ requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(grassMaterial.userData.shader)grassMaterial.userData.shader.uniforms.uWindTime.value=t;
+ clouds.forEach((c,i)=>{c.position.x+=dt*(.55+i%3*.12);if(c.position.x>145)c.position.x=-145});
+ if(started){
+  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  let fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  let mx=moveX+(keys.d?1:0)-(keys.a?1:0),my=-moveY+(keys.w?1:0)-(keys.s?1:0);let move=right.multiplyScalar(mx).add(fwd.multiplyScalar(my));if(move.length()>1)move.normalize();
+  camera.position.addScaledVector(move,dt*5.1);velY-=dt*13;camera.position.y+=velY*dt;if(camera.position.y<1.68){camera.position.y=1.68;velY=0;onGround=true}
+  let moving=move.length();let bob=Math.sin(t*9)*moving*.018;leftHand.position.y=-.48+bob;rightHand.position.y=-.48-bob;leftHand.rotation.x=-.12+Math.sin(t*5)*.025;rightHand.rotation.x=-.12-Math.sin(t*5)*.025;
+  footTimer+=dt*moving;if(footTimer>0.48){footTimer=0;if(moving>.4)sound('jump')}
+  mana=Math.min(100,mana+dt*3.2);document.querySelector('#mana').textContent='AETHER '+Math.round(mana)+'%';
+  creatures.forEach(c=>{if(!c.alive)return;c.g.lookAt(camera.position.x,0,camera.position.z);c.g.position.y=.02+Math.sin(t*2+c.phase)*.055});
+  for(let i=bolts.length-1;i>=0;i--){let b=bolts[i];b.mesh.position.addScaledVector(b.dir,dt*21);b.life+=dt;b.trail+=dt;if(b.trail>.045){b.trail=0;burst(b.mesh.position,0x6fc9f0,1)}
+   let hit=false;
+   for(let c of creatures){if(c.alive&&b.mesh.position.distanceTo(c.g.position.clone().add(new THREE.Vector3(0,.7,0)))<1.2){c.hp--;burst(b.mesh.position,0xc4f2ff,22);sound('impact',b.mesh.position);spawnDebris(b.mesh.position,mossMat,4,.45);b.life=9;hit=true;if(c.hp<=0){c.alive=false;c.g.visible=false;message('A FOREST WANDERER RETURNS TO DUST')}else message('THE SPARK STRIKES THE WANDERER');break}}
+   if(!hit&&damageWorld(b.mesh.position))b.life=9;
+   if(b.life>2.2){scene.remove(b.mesh);bolts.splice(i,1)}
+  }
+  for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.life-=dt;p.m.position.addScaledVector(p.v,dt);p.v.y-=dt*1.4;p.m.material.opacity=Math.max(0,p.life/p.max);if(p.life<=0){scene.remove(p.m);p.m.geometry.dispose();p.m.material.dispose();particles.splice(i,1)}}
+  leftHand.userData.glow.intensity=Math.max(0,leftHand.userData.glow.intensity-dt*4);rightHand.userData.glow.intensity=Math.max(0,rightHand.userData.glow.intensity-dt*4);
+  // Six subtly different idle gestures; switch naturally every few seconds.
+  idleClock+=dt;if(idleClock>nextIdle){idleClock=0;nextIdle=4+Math.random()*6;idleStyle=Math.floor(Math.random()*6)}
+  const idle=idleClock, amp=.012;
+  const idleFns=[
+   ()=>Math.sin(idle*1.1)*amp,
+   ()=>Math.sin(idle*1.8)*amp*1.4,
+   ()=>Math.sin(idle*.72)*amp*1.8,
+   ()=>Math.sin(idle*1.35+1)*amp,
+   ()=>Math.sin(idle*2.1)*amp*.7,
+   ()=>Math.cos(idle*.9)*amp*1.5
+  ];
+  const idleY=idleFns[idleStyle]();
+  if(moving<.08&&castAnim<=0&&jumpAnim<=0){leftHand.position.y=leftHand.userData.basePosition.y+idleY;rightHand.position.y=rightHand.userData.basePosition.y-idleY;leftHand.rotation.z=leftHand.userData.baseRotation.z+idleY*.7;rightHand.rotation.z=rightHand.userData.baseRotation.z-idleY*.7}
+  castAnim=Math.max(0,castAnim-dt*3.8);jumpAnim=Math.max(0,jumpAnim-dt*2.5);
+  if(castAnim>0){leftHand.rotation.x=-.12-castAnim*.38;rightHand.rotation.x=-.12-castAnim*.48;rightHand.position.z=-.86-castAnim*.15}
+  else rightHand.position.z=-.86;
+  if(!onGround){leftHand.rotation.x=-.28;rightHand.rotation.x=-.32}
+  // Debris follows simple gravity, bounces once, then settles and remains as environmental rubble.
+  for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;d.velocity.y-=dt*9.8;d.mesh.position.addScaledVector(d.velocity,dt);d.mesh.rotation.x+=d.spin.x*dt;d.mesh.rotation.y+=d.spin.y*dt;
+   if(d.mesh.position.y<.08){d.mesh.position.y=.08;if(Math.abs(d.velocity.y)>.8){d.velocity.y*=-.22;d.velocity.x*=.65;d.velocity.z*=.65;sound('debris',d.mesh.position)}else{d.velocity.set(0,0,0);d.spin.set(0,0,0)}}
+   if(d.life<0){d.mesh.castShadow=false;debris.splice(i,1)}
+  }
+ }
+ renderer.render(scene,camera);
+}
+animate();
+</script>
+</body></html>
